@@ -1,0 +1,115 @@
+# Netflix Data Analysis
+
+# 1. Purpose - This project involves a comprehensive analysis of Netflix's movies and TV shows data using SQL. The goal is to extract valuable insights and answer various business questions based on the dataset. 
+
+# 2. Objective -
+Count the number of content per country
+Identify Top 5 countries with most content
+Identify most popular rating per type
+Identify dominant rating per content type
+
+# 3. Schema
+CREATE TABLE Table_1 (
+    show_id VARCHAR(10) PRIMARY KEY,
+    type VARCHAR(20),
+    title VARCHAR(255),
+    director VARCHAR(255),
+    cast TEXT,
+    country VARCHAR(100)
+);
+
+CREATE TABLE Table_2 (
+    show_id VARCHAR(10),
+    date_added DATE,
+    release_year INT,
+    rating VARCHAR(20),
+    duration VARCHAR(50),
+    listed_in TEXT,
+    description TEXT,
+    PRIMARY KEY (show_id),
+    FOREIGN KEY (show_id) REFERENCES Table_1(show_id)
+);
+
+# 4. Business Problems and Solutions
+Count content per country
+SELECT country, COUNT(*) AS total
+FROM Table_1
+WHERE country IS NOT NULL
+GROUP BY country
+ORDER BY total DESC;
+
+Objective - Identify all movie content available on the platform.
+
+Top 5 countries with most content
+SELECT country, COUNT(*) AS total
+FROM Table_1
+WHERE country IS NOT NULL
+GROUP BY country
+ORDER BY total DESC
+LIMIT 5;
+
+Objective - List titles released in a specific year.
+
+Most popular rating per type
+WITH rating_count AS (
+  SELECT t1.type, t2.rating, COUNT(*) AS cnt
+  FROM Table_1 t1
+  JOIN Table_2 t2 ON t1.show_id = t2.show_id
+  GROUP BY t1.type, t2.rating
+)
+SELECT *
+FROM rating_count rc
+WHERE cnt = (
+  SELECT MAX(cnt)
+  FROM rating_count
+  WHERE type = rc.type
+);
+
+Objective - Identify dominant ratings per content type.
+
+Longest movie
+SELECT title, duration
+FROM Table_1 t1
+JOIN Table_2 t2 ON t1.show_id = t2.show_id
+WHERE duration LIKE '%min%'
+ORDER BY CAST(REPLACE(duration,' min','') AS INT) DESC
+LIMIT 1;
+
+Objective - Identify the longest movie available.
+
+Country contribution percentage
+SELECT country,
+       COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS percentage
+FROM Table_1
+WHERE country IS NOT NULL
+GROUP BY country;
+
+Objective - Calculate country-wise content contribution percentage.
+
+Rolling 3-year content count
+SELECT release_year,
+       SUM(COUNT(*)) OVER (
+         ORDER BY release_year
+         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+       ) AS rolling_3yr_total
+FROM Table_2
+GROUP BY release_year;
+
+Objective - Smooth content trends using rolling totals.
+
+Latest Content Added
+SELECT title, date_added
+FROM Table_1 t1
+JOIN Table_2 t2 ON t1.show_id = t2.show_id
+ORDER BY date_added DESC
+LIMIT 5;
+
+Objective - Identify latest platform additions.
+
+# 5. Findings and Conclusion
+Content Dustribution: The dataset contains a diverse range of movies and TV shows with varying ratings and genres.
+Common Ratings: Insights into the most common ratings provide an understanding of the content's target audience.
+Geographical Insights: The top countries and the average content releases by India highlight regional content distribution.
+Content Categorization: Categorizing content based on specific keywords helps in understanding the nature of content available on Netflix.
+
+This analysis provides a comprehensive view of Netflix's content and can help inform content strategy and decision-making.
